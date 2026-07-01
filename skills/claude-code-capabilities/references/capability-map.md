@@ -38,7 +38,8 @@
 |--------|-----------|-----|--------|
 | "I want faster Opus output (interactive iteration / live debug)" | **Fast mode** (Opus only) | `/fast` to toggle (or `fastMode: true` in settings). Same Opus quality, **up to ~2.5x faster at HIGHER cost per token** (Opus 4.8 = $10/$50 per MTok in/out; 4.7/4.6 = $30/$150). Draws from usage credits. Opus 4.8/4.7/4.6 only; not Sonnet/Haiku. | — |
 | "Depth-tune the reasoning for this task" | **Effort levels** | `/effort {level}` or `--effort` flag or `CLAUDE_CODE_EFFORT_LEVEL`. Opus 4.8 levels: `low`, `medium`, `high` (default), `xhigh`, `max`. `max` and `ultracode` are session-only; `low/medium/high/xhigh` persist (settings `effortLevel`). `ultracode` is a Claude Code setting (xhigh + workflow orchestration), not a true effort level. | `claude-code-effort-models` |
-| "Use a specific or latest model" | **Model selection** | `/model {alias|id}` (saves as default; `s` = session-only) or settings key **`model`**. Aliases: `opus`/`sonnet`/`haiku`/`best`/`default`/`opusplan`/`opus[1m]`/`sonnet[1m]`. Latest full IDs: Opus = `claude-opus-4-8`, Sonnet = `claude-sonnet-4-6`, Haiku = `claude-haiku-4-5-20251001`. | — |
+| "Use a specific or latest model" | **Model selection** | `/model {alias|id}` (saves as default; `s` = session-only) or settings key **`model`**. Aliases: `opus`/`sonnet`/`haiku`/`fable`/`best`/`default`/`opusplan`/`opus[1m]`/`sonnet[1m]`. On the Anthropic API `opus`→Opus 4.8, `sonnet`→Sonnet 5, `best`→Fable 5 where available else latest Opus. Latest full IDs: Fable = `claude-fable-5`, Opus = `claude-opus-4-8`, Sonnet = `claude-sonnet-5`, Haiku = `claude-haiku-4-5-20251001`. **Default**: Opus 4.8 for Max/Team Premium/Enterprise-PAYG/API; Sonnet 5 for Pro/Team Standard/Enterprise seats. Sonnet 5 requires v2.1.197+, Fable 5 v2.1.170+. | `claude-code-effort-models` |
+| "Survive an overloaded/unavailable model mid-turn" | **Fallback chain** | `fallbackModel` (settings, array) or `--fallback-model sonnet,haiku`. Tries backups in order; capped at 3; applies to the current turn only. | — |
 
 ---
 
@@ -84,6 +85,7 @@
 |--------|-----------|-----|--------|
 | "Connect Claude to Jira, Google Drive, Slack, custom APIs" | **MCP servers** | Preferred: `claude mcp add --transport http\|sse\|stdio <name> <url-or-cmd>`. Or JSON in `.mcp.json` (project), `~/.claude.json` (user), or a `mcpServers` block in `settings.json`. Manage with `/mcp`. | `mcp` skill |
 | "Use an MCP server from a package" | **Installed MCP** | `claude mcp add --transport stdio name -- npx -y <pkg>`. | — |
+| "Authenticate an OAuth MCP server from the shell (no `/mcp` panel)" | **MCP CLI auth** | `claude mcp login <name>` runs the server's OAuth flow directly (v2.1.186+); `claude mcp logout <name>` clears stored creds. Add `--no-browser` to force the paste-the-URL prompt over SSH/headless. | `mcp` skill |
 | "Why don't I see all MCP tools up front?" | **Tool Search (deferred tools)** | Enabled by default: only tool names + server instructions load at start; the model calls the **ToolSearch** tool to load a tool's schema on demand. Control via `ENABLE_TOOL_SEARCH` (unset/`true`/`auto`/`auto:N`). This is automatic, NOT done via `/mcp`. Built-in tools like WebSearch/WebFetch can also be deferred and surfaced the same way. | — |
 
 ---
@@ -204,12 +206,13 @@ Need external data (Jira, Drive, Slack)?
 
 ## 16. MODEL IDs & ROUTING QUICK REFERENCE
 
-| Model | ID / Alias | Use When | Speed | Cost |
+| Model | ID / Alias | Use When | Speed | Cost (in/out per MTok) |
 |-------|-----------|----------|-------|------|
-| **Opus 4.8** | `claude-opus-4-8` / `opus` | Hard reasoning, architecture, reviews, debugging | Slowest | Most ($$$$) |
+| **Fable 5** | `claude-fable-5` / `fable` | Hardest, longest-running tasks; deep investigation + self-verification | Slowest | $10/$50 |
+| **Opus 4.8** | `claude-opus-4-8` / `opus` | Hard reasoning, architecture, reviews, debugging | Moderate | $5/$25 |
 | **Opus 4.8 Fast** | `/fast` (Opus) | Same tasks, interactive; up to ~2.5x faster | Fastest Opus | Higher per-token (usage credits) |
-| **Sonnet 4.6** | `claude-sonnet-4-6` / `sonnet` | Coding, refactoring, boilerplate, simple debugging | Moderate | Medium ($$) |
-| **Haiku 4.5** | `claude-haiku-4-5-20251001` / `haiku` | File ops, exploration, searches, fast summaries | Fastest | Least ($) |
+| **Sonnet 5** | `claude-sonnet-5` / `sonnet` | Coding, refactoring, boilerplate; native 1M context | Fast | $3/$15 ($2/$10 intro thru Aug 31 2026) |
+| **Haiku 4.5** | `claude-haiku-4-5-20251001` / `haiku` | File ops, exploration, searches, fast summaries | Fastest | $1/$5 |
 | **opusplan** | `opusplan` | Opus reasoning in plan mode, Sonnet on execution | — | — |
 
 ---
@@ -233,7 +236,8 @@ Need external data (Jira, Drive, Slack)?
 | `/fork <directive>` | Background subagent inheriting current conversation |
 | `/teleport` / `/desktop` / `/remote-control` | Move a session web->terminal / to Desktop / control from claude.ai |
 | `/memory` / `/context` / `/compact` | Edit memory / inspect context / summarize context |
-| `/mcp` | Manage MCP server connections |
+| `/config [key=value ...]` | Open settings, or set directly (`/config thinking=false`, `/config model=sonnet`); `/config --help` lists keys (v2.1.181+) |
+| `/mcp` | Manage MCP server connections (or `claude mcp login/logout <name>` from the shell) |
 | `/permissions` | Manage allow/ask/deny rules |
 | `/rewind` | Roll code/conversation back to a checkpoint |
 

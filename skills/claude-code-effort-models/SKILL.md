@@ -14,22 +14,27 @@ Quick reference for tuning how Claude Code works: model selection, effort levels
 
 Switch with `/model` (opens picker) or `/model <name>` to set directly. Persists to next session.
 
-**Available models:**
-- `opus` → Claude Opus 4.8 (latest, strongest reasoning)
-- `sonnet` → Claude Sonnet 4.6 (daily coding, balanced)
+**Available models** (aliases resolve to the latest version for your provider; on the Anthropic API `opus`→Opus 4.8, `sonnet`→Sonnet 5):
+- `opus` → Claude Opus 4.8 (strongest Opus-tier reasoning)
+- `sonnet` → Claude Sonnet 5 (daily coding, best speed/intelligence balance; **native 1M-token context** on the Anthropic API — no `[1m]` suffix needed) — requires Claude Code v2.1.197+
 - `haiku` → Claude Haiku 4.5 (fast, simple tasks)
-- `best` → currently opus
+- `fable` → Claude Fable 5 (most capable; for tasks larger than one sitting — long autonomous sessions, root-cause debugging, architecture) — requires v2.1.170+
+- `best` → Fable 5 where your org has access, otherwise the latest Opus
 - `opusplan` → opus during planning, auto-switches to sonnet for execution
-- `opus[1m]` / `sonnet[1m]` → same model with 1M token context window (long sessions only)
+- `opus[1m]` / `sonnet[1m]` → 1M token context window (no effect once `sonnet` already resolves to Sonnet 5's native 1M window)
 
 **Model IDs (full names):**
+- `claude-fable-5`
 - `claude-opus-4-8`
-- `claude-sonnet-4-6`
-- `claude-haiku-4-5-20251001`
+- `claude-sonnet-5`
+- `claude-haiku-4-5-20251001` (alias `claude-haiku-4-5`)
+
+**Default model** (via `default` / picker): Opus 4.8 on Max, Team Premium, Enterprise pay-as-you-go, and Anthropic API; **Sonnet 5 on Pro, Team Standard, and Enterprise subscription seats**. Fable 5 is never a default — select it explicitly.
 
 **When to pick:**
-- **Opus**: hard reasoning, architecture decisions, complex refactors, code review, debugging. Default for Max/Team/Enterprise/API; higher token cost.
-- **Sonnet**: most coding work, features, edits, tests. Good speed/capability tradeoff.
+- **Fable**: your hardest, longest-running work — hand it the outcome and let it plan; it investigates and verifies with less prompting. Note: requests flagged by its cybersecurity/biology safety classifiers auto-fall back to Opus.
+- **Opus**: hard reasoning, architecture decisions, complex refactors, code review, debugging. Higher token cost.
+- **Sonnet**: most coding work, features, edits, tests. Good speed/capability tradeoff; 1M context suits large codebases.
 - **Haiku**: searches, simple formatting, routine tasks. Cheapest.
 - **opusplan**: complex feature design where planning matters but execution is straightforward.
 
@@ -42,9 +47,11 @@ Controls adaptive reasoning depth per message. Raise it for complex problems; lo
 **Available levels (varies by model):**
 - `low` — minimal thinking, fastest, cheapest. Use: latency-sensitive, low-complexity tasks.
 - `medium` — lighter reasoning, cost-conscious work that trades some intelligence.
-- `high` — default on Opus 4.8, Opus 4.6, Sonnet 4.6. Balances tokens and capability.
+- `high` — default on Fable 5, Sonnet 5, Opus 4.8, Opus 4.6, Sonnet 4.6. Balances tokens and capability.
 - `xhigh` — deeper reasoning, higher token spend. Default on Opus 4.7. Use: tricky architecture, intricate bugs.
 - `max` — deepest reasoning, unbounded tokens, session-only. Can overthink; test first.
+
+Fable 5, Sonnet 5, Opus 4.8, and Opus 4.7 support `low`–`max`. Opus 4.6 and Sonnet 4.6 support `low/medium/high/max` only (no `xhigh` — it falls back to `high`). Setting an unsupported level falls back to the highest supported at or below it.
 
 **Special:** `/effort ultracode` (Opus only, session-only) sends `xhigh` to model AND orchestrates dynamic workflows for substantive tasks. Reserved for ambitious multi-phase work.
 
@@ -90,10 +97,11 @@ Opus only. Same model quality, ~2.5x faster output, higher cost per token. Toggl
 
 ## Token and Cache Angle
 
-**Model choice drives cost:**
-- Haiku ~5x cheaper input than Sonnet, ~15x cheaper than Opus. Suitable for searches/format work.
-- Sonnet ~1/3 Opus input cost. Suitable for most coding.
-- Opus 3–10x more per token than Sonnet; justifiable for hard reasoning.
+**Model choice drives cost** (per MTok input/output, Anthropic API):
+- Haiku 4.5 — $1/$5. Cheapest; searches/format work.
+- Sonnet 5 — $3/$15 standard (**introductory $2/$10 through Aug 31, 2026**). Most coding; 1M context at standard pricing (no premium past 200K).
+- Opus 4.8 — $5/$25. Hard reasoning; justifiable when depth pays off.
+- Fable 5 — $10/$50. Reserve for the hardest, longest tasks.
 
 **Effort and fast mode interact:**
 - Higher effort = more tokens on same model.
@@ -124,7 +132,10 @@ Opus only. Same model quality, ~2.5x faster output, higher cost per token. Toggl
 - `ANTHROPIC_MODEL=<name>` — set model for this session only.
 - `CLAUDE_CODE_EFFORT_LEVEL=<level>` — effort level; overrides session choice.
 - `CLAUDE_CODE_DISABLE_FAST_MODE=1` — disable fast mode entirely.
-- `ANTHROPIC_DEFAULT_OPUS_MODEL` / `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` — pin specific model versions (useful on Bedrock, Vertex, Foundry).
+- `ANTHROPIC_DEFAULT_OPUS_MODEL` / `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` / `ANTHROPIC_DEFAULT_FABLE_MODEL` — pin specific model versions for each alias (useful on Bedrock, Vertex, Foundry).
+- `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` — remove 1M variants from the picker; treats Sonnet 5 sessions as 200K.
+
+**Fallback models:** set `fallbackModel` (settings, array) or `--fallback-model sonnet,haiku` to try backups in order when the primary is overloaded/unavailable. Chain capped at 3; lasts the current turn only.
 
 ---
 
